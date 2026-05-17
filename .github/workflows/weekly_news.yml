@@ -1,0 +1,37 @@
+name: Weekly Tech News Digest
+
+on:
+  schedule:
+    # 毎週火曜 07:00 JST = 月曜 22:00 UTC
+    - cron: '0 22 * * 1'
+  workflow_dispatch:  # 手動実行も可能
+
+jobs:
+  send-news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Playwright browsers
+        run: |
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run weekly news digest
+        env:
+          NEWSPICKS_EMAIL: ${{ secrets.NEWSPICKS_EMAIL }}
+          NEWSPICKS_PASSWORD: ${{ secrets.NEWSPICKS_PASSWORD }}
+          LINE_NOTIFY_TOKEN: ${{ secrets.LINE_NOTIFY_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -m src.main
